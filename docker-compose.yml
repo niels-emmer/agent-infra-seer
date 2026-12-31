@@ -1,0 +1,67 @@
+services:
+  seer:
+    image: agent-infra-seer:latest
+    container_name: agent-infra-seer
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      BIND_HOST: "0.0.0.0"
+      PORT: "8797"
+      DOCKER_PROXY_URL: "http://dockerproxy:2375"
+    ports:
+      # LAN-only: bind exclusively to LAN_IP from .env (your host's LAN address), never 0.0.0.0.
+      - "${LAN_IP:?set LAN_IP in .env}:${PORT:-8797}:8797"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 128
+    cpus: 1.0
+    networks:
+      - seer-net
+    depends_on:
+      - dockerproxy
+    healthcheck:
+      test: ["CMD", "seer", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Restricted Docker API proxy (GET-only containers) for log reads.
+  # NOTE: the proxy entrypoint writes its config into its own fs, so it cannot run with a
+  # read-only rootfs. It carries no published ports and only shares the private seer-net.
+  dockerproxy:
+    image: ghcr.io/tecnativa/docker-socket-proxy:0.3.0
+    container_name: agent-infra-seer-dockerproxy
+    restart: unless-stopped
+    environment:
+      CONTAINERS: "1"
+      POST: "0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    mem_limit: 128m
+    pids_limit: 64
+    networks:
+      - seer-net
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  # Own bridge network. Not proxy-net, not shared with any other stack.
+  seer-net:
+    name: agent-infra-seer-net
+    driver: bridge
