@@ -1,0 +1,26 @@
+[package]
+name = "seer"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+license = "MIT"
+description = "Read-only container log query for agents — tail, grep and search Docker logs through a GET-only socket proxy. MCP + HTTP, LAN-only."
+repository = "https://github.com/niels-emmer/agent-infra-seer"
+
+[dependencies]
+agent-infra-kit = { git = "https://github.com/niels-emmer/agent-infra", tag = "kit-v0.1.2" }
+anyhow = "1"
+axum = "0.8"
+clap = { version = "4", features = ["derive", "env"] }
+http = "1"
+regex = "1"
+rmcp = { version = "3.17", features = ["server", "transport-streamable-http-server", "macros"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "net", "time"] }
+tower = "0.5"
+tower-http = { version = "0.7", features = ["limit", "trace"] }
+tracing = "0.1"
+
+[dev-dependencies]
+tempfile = "3"
